@@ -53,9 +53,11 @@ class Net {
     const e = z.map(v => Math.exp(v - m)), s = e.reduce((a, b) => a + b);
     return { h, p: e.map(v => v / s) };
   }
-  train(X, Y, steps, lr) {
+  train(X, Y, steps, lr) {                    // returns the average training loss (cross-entropy) of this run
+    let loss = 0;
     for (let t = 0; t < steps; t++) {
       const i = Math.random() * X.length | 0, x = X[i], { h, p } = this.f(x);
+      loss -= Math.log(Math.max(p[Y[i]], 1e-9));
       const d = p.map((v, k) => v - (Y[i] == k ? 1 : 0));
       const dh = h.map((v, j) => (1 - v * v) * d.reduce((s, dk, k) => s + dk * this.B[j][k], 0));
       for (let j = 0; j < 24; j++) {
@@ -65,6 +67,7 @@ class Net {
       }
       for (let k = 0; k < 4; k++) this.b[k] -= lr * d[k];
     }
+    return loss / steps;
   }
 }
 
@@ -468,7 +471,7 @@ function hud() {                              // dashboard: speedometer + teleme
 }
 
 // ---- main
-const net = new Net(); let S, pause = false, ov = true, last = 0, manual = false, th = 0, rain = false, lv = -1, camMode = 'front';
+const net = new Net(); let S, pause = false, ov = true, last = 0, manual = false, th = 0, rain = false, lv = -1, camMode = 'front', EVAL = null;
 $('bars').innerHTML = LAB.map(n => `<div class="bar"><span>${n}</span><i><b></b></i></div>`).join('');
 function setCam(m) { camMode = m; document.querySelectorAll('[data-cam]').forEach(b => b.classList.toggle('on', b.dataset.cam == m)); }
 const keys = {};
@@ -498,10 +501,45 @@ function loop(t) {
   if (!pause) step(dt);
   draw(); camView(); hud(); requestAnimationFrame(loop);
 }
-$('msg').textContent = 'Training the network… (a few seconds)';
-setTimeout(() => {                            // learn from the expert, then start driving
-  const { X, Y } = dataset(10000); net.train(X, Y, 250000, .03);
-  const ok = X.filter((x, i) => net.f(x).p.indexOf(Math.max(...net.f(x).p)) == Y[i]).length / X.length;
-  $('msg').textContent = `Network trained · agreement with expert ${(ok * 100).toFixed(0)}%`;
-  reset(); requestAnimationFrame(loop);
-}, 50);
+// ---- model evaluation: accuracy, confusion table and loss curve on data the network has NEVER seen
+function evaluate(X, Y) {                     // cm[actual][predicted] = how many samples
+  const cm = Array.from({ length: 4 }, () => Array(4).fill(0)); let loss = 0;
+  X.forEach((x, i) => { const p = net.f(x).p; cm[Y[i]][p.indexOf(Math.max(...p))]++; loss -= Math.log(Math.max(p[Y[i]], 1e-9)); });
+  return { cm, acc: cm.reduce((s, r, k) => s + r[k], 0) / X.length, loss: loss / X.length, n: X.length };
+}
+function drawLoss() {                         // training loss (cyan) vs test loss (yellow) over training
+  const g = $('lo').getContext('2d'), w = 290, h = 80, c = EVAL.curve, n = c.tr.length;
+  g.clearRect(0, 0, w, h); g.strokeStyle = 'rgba(255,255,255,.1)'; g.lineWidth = 1;
+  [10, 40, 70].forEach(y => { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); });
+  const mx = Math.max(...c.tr, ...c.te), Y = v => h - 8 - v / mx * (h - 16);
+  [[c.tr, '#38e1ff'], [c.te, '#f5b942']].forEach(([a, col]) => {
+    g.strokeStyle = col; g.lineWidth = 2; g.beginPath();
+    a.forEach((v, i) => i ? g.lineTo(i * w / (n - 1), Y(v)) : g.moveTo(0, Y(v))); g.stroke();
+  });
+  g.font = '9px monospace'; g.fillStyle = '#7f8aa6'; g.fillText('loss ' + mx.toFixed(2), 3, 10);
+  g.fillStyle = '#38e1ff'; g.fillText('train', w - 70, 10); g.fillStyle = '#f5b942'; g.fillText('test', w - 32, 10);
+}
+function showEval() {                         // fill the "Model test" card
+  const E = EVAL;
+  $('acc').innerHTML = `Test accuracy <b>${(E.test.acc * 100).toFixed(1)}%</b> (${E.test.n} unseen samples)<br>` +
+    `Training accuracy <b>${(E.train.acc * 100).toFixed(1)}%</b> · Test loss <b>${E.test.loss.toFixed(3)}</b>`;
+  let h = '<tr><th></th>' + LAB.map(n => `<th>${n}</th>`).join('') + '<th>Recall</th></tr>';
+  E.test.cm.forEach((row, k) => {
+    const t = row.reduce((a, b) => a + b, 0);
+    h += `<tr><th>${LAB[k]}</th>` + row.map((v, j) => `<td class="${j == k ? 'ok' : v ? 'bad' : ''}">${v}</td>`).join('') + `<td>${t ? Math.round(row[k] / t * 100) + '%' : '-'}</td></tr>`;
+  });
+  $('cm').innerHTML = h; drawLoss();
+}
+function trainAsync() {                       // train in small chunks so the page stays alive, then start driving
+  const TR = dataset(10000), TE = dataset(3000), TOTAL = 250000, CH = 5000, curve = { tr: [], te: [] }; let done = 0;
+  (function chunk() {
+    curve.tr.push(net.train(TR.X, TR.Y, CH, .03)); curve.te.push(evaluate(TE.X, TE.Y).loss); done += CH;
+    $('msg').textContent = `Training the network… ${Math.round(done / TOTAL * 100)}%`;
+    if (done < TOTAL) { setTimeout(chunk, 0); return; }
+    EVAL = { train: evaluate(TR.X, TR.Y), test: evaluate(TE.X, TE.Y), curve };
+    $('msg').textContent = `Network trained · accuracy on unseen test data ${(EVAL.test.acc * 100).toFixed(1)}%`;
+    showEval(); reset(); requestAnimationFrame(loop);
+  })();
+}
+$('msg').textContent = 'Training the network… 0%';
+setTimeout(trainAsync, 50);

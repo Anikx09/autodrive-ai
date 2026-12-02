@@ -46,6 +46,13 @@
           </dl>
         </div>
         <div class="card"><h3>Metrics</h3><p id="stats"></p></div>
+        <div class="card"><h3>Model test <small>(unseen data)</small></h3>
+          <p id="acc">Waiting for training...</p>
+          <table id="cm"></table>
+          <p class="note">Rows = what the expert said, columns = what the network answered. Green = correct.</p>
+          <canvas id="lo" width="290" height="80"></canvas>
+          <p class="note">Loss curve: lower is better. If the test line follows the train line, the network is not just memorising.</p>
+        </div>
       </section>
       <section class="col">
         <div class="card">
