@@ -1,0 +1,94 @@
+/* AutoDrive AI - dashboard layout (replaces the old style.css) */
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  min-height: 100vh; padding: 20px; color: #e6ecff;
+  font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+  background: radial-gradient(1200px 700px at 30% 0%, #17234a 0%, #0a0f22 55%, #05070f 100%);
+}
+main { display: flex; flex-wrap: wrap; gap: 18px; justify-content: center; align-items: flex-start; max-width: 1240px; margin: 0 auto; }
+
+/* ---- left: simulation + controls ---- */
+.left { width: 480px; flex: none; }
+#c { display: block; width: 480px; height: 700px; border-radius: 18px; box-shadow: 0 10px 40px rgba(0,0,0,.5); }
+footer { margin-top: 12px; }
+.tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.tools button {
+  background: rgba(56,225,255,.08); border: 1px solid rgba(56,225,255,.4); color: #d8f6ff;
+  padding: 8px 12px; border-radius: 10px; font: inherit; font-size: 13px; cursor: pointer; transition: .15s;
+}
+.tools button:hover { background: rgba(56,225,255,.2); }
+.tools label { font-size: 12px; color: #9aa6c0; display: flex; align-items: center; gap: 8px; margin-left: 4px; }
+.tools input[type=range] { width: 110px; accent-color: #38e1ff; }
+.keys { margin: 10px 2px 0; font-size: 11px; line-height: 1.5; color: #7f8aa6; }
+
+/* ---- right: dashboard ---- */
+aside {
+  flex: 1 1 560px; max-width: 680px; padding: 18px 20px 20px; border-radius: 20px;
+  background: rgba(16,22,40,.8); border: 1px solid rgba(120,140,200,.14); box-shadow: 0 10px 40px rgba(0,0,0,.4);
+}
+header h1 { margin: 0; font-size: 30px; letter-spacing: .01em; }
+header h1 span { color: #38e1ff; }
+.sub { margin: 4px 0 14px; font-size: 12.5px; color: #8190b0; }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: start; }
+.col { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+
+.card { background: rgba(26,34,56,.85); border: 1px solid rgba(120,140,200,.14); border-radius: 14px; padding: 12px 14px; }
+.card h3 { margin: 0 0 8px; font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: #8f7bff; }
+.card h3 small { font-size: 10.5px; letter-spacing: 0; text-transform: none; font-weight: 400; color: #7f8aa6; margin-left: 4px; }
+.card.center { text-align: center; }
+
+/* speedometer */
+.gauge { position: relative; width: 190px; height: 190px; margin: 2px auto 0; border-radius: 50%;
+  background: conic-gradient(from 225deg, #38e1ff 0deg 150deg, #f5b942 150deg 195deg, #ff4f6d 195deg 270deg, transparent 270deg 360deg); }
+.gauge::before { content: ""; position: absolute; inset: 12px; border-radius: 50%; background: #0c111f; box-shadow: inset 0 0 20px rgba(0,0,0,.6); }
+.needle { position: absolute; left: 50%; bottom: 50%; width: 3px; height: 38%; margin-left: -1.5px; border-radius: 3px;
+  background: #ff4f7a; transform-origin: 50% 100%; box-shadow: 0 0 8px rgba(255,79,122,.7); transition: transform .12s linear; z-index: 2; }
+.spd { position: absolute; left: 0; right: 0; top: 56%; z-index: 3; display: flex; flex-direction: column; align-items: center; line-height: 1; }
+.spd b { font-size: 38px; color: #fff; }
+.spd small { margin-top: 4px; font-size: 11px; color: #8190b0; }
+.state { margin-top: 6px; font-size: 17px; font-weight: 800; letter-spacing: .06em; text-shadow: 0 0 12px currentColor; }
+
+/* telemetry */
+dl { margin: 0; }
+dl div { display: flex; justify-content: space-between; gap: 8px; padding: 5px 0; border-bottom: 1px solid rgba(255,255,255,.06); font-size: 13px; }
+dl div:last-child { border-bottom: 0; }
+dt { color: #9aa6c0; } dd { margin: 0; font-weight: 700; color: #fff; text-align: right; }
+
+/* camera */
+.camhead { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.camhead h3 { margin: 0; }
+.tabs { display: flex; gap: 4px; }
+.tabs button { background: transparent; border: 1px solid rgba(143,123,255,.4); color: #aab3d0; padding: 3px 11px; border-radius: 8px; font: inherit; font-size: 11px; cursor: pointer; }
+.tabs button.on { background: rgba(143,123,255,.28); color: #fff; }
+#cam, #gr, #lo { display: block; width: 100%; max-width: 290px; height: auto; border-radius: 8px; margin: 0 auto; }
+#cam { aspect-ratio: 290 / 150; background: #0a0f1c; }
+#gr, #lo { background: rgba(0,0,0,.18); }
+
+/* neural network bars */
+.bar { display: flex; align-items: center; gap: 8px; margin: 6px 0; font-size: 11.5px; color: #aab3d0; }
+.bar span { width: 46px; }
+.bar i { flex: 1; height: 10px; border-radius: 6px; background: rgba(255,255,255,.07); overflow: hidden; display: block; }
+.bar b { display: block; height: 100%; width: 0; border-radius: 6px; background: linear-gradient(90deg, #38e1ff, #8f7bff); transition: width .15s; }
+
+/* model test card: accuracy, confusion table, loss curve */
+#acc { margin: 0 0 8px; font-size: 12.5px; line-height: 1.7; color: #b4bdd4; }
+#acc b { color: #fff; }
+#cm, #cmt { width: 100%; border-collapse: collapse; font-size: 10.5px; text-align: center; }
+#cm th, #cmt th { color: #8f7bff; font-weight: 700; padding: 3px 2px; }
+#cm td, #cmt td { padding: 3px 2px; border: 1px solid rgba(255,255,255,.06); color: #c4cce0; }
+#cm td.ok, #cmt td.ok { background: rgba(60,220,120,.18); color: #fff; font-weight: 700; }
+#cm td.bad, #cmt td.bad { background: rgba(255,70,70,.16); }
+#cmt th:first-child { text-align: left; font-weight: 600; color: #aab3d0; }
+#cmpmsg { margin: 0 0 8px; font-size: 12px; line-height: 1.5; color: #b4bdd4; }
+.note { margin: 6px 0 8px; font-size: 10.5px; line-height: 1.4; color: #7f8aa6; }
+
+/* metrics + log */
+#stats { margin: 0; font-size: 12.5px; line-height: 1.75; color: #b4bdd4; }
+#stats b { color: #fff; }
+#log { list-style: none; margin: 0; padding: 0; min-height: 140px; }
+#log li { padding: 4px 0; font-size: 12px; color: #c4cce0; border-bottom: 1px solid rgba(255,255,255,.06); }
+#log li:last-child { border-bottom: 0; }
+#log li i { font-style: normal; color: #38e1ff; margin-right: 6px; }
+
+@media (max-width: 1100px) { aside { flex-basis: 480px; max-width: 480px; } .cols { grid-template-columns: 1fr; } }
